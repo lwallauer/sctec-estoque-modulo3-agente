@@ -104,12 +104,11 @@ def _extrair_texto(conteudo) -> str:
     return str(conteudo)
 
 
-def consultar(pergunta: str, llm=None) -> dict:
-    """Executa o grafo para uma pergunta e devolve o estado final.
+from agent.n8n_client import extrair_payload_analise, notificar_n8n
 
-    `recursion_limit` do LangGraph como segunda barreira de segurança —
-    redundante de propósito com MAX_PASSOS (defesa em camadas).
-    """
+
+def consultar(pergunta: str, llm=None) -> dict:
+    """Executa o grafo para uma pergunta e devolve o estado final."""
     grafo = montar_grafo(llm)
     resultado = grafo.invoke(
         {
@@ -118,8 +117,13 @@ def consultar(pergunta: str, llm=None) -> dict:
         },
         config={"recursion_limit": MAX_PASSOS * 2 + 2},
     )
+    resposta_texto = _extrair_texto(resultado["messages"][-1].content)
+    payload_n8n = extrair_payload_analise(pergunta, resposta_texto, resultado["messages"])
+    retorno_n8n = notificar_n8n(payload_n8n) if llm is None else None
+
     return {
         "pergunta": pergunta,
-        "resposta": _extrair_texto(resultado["messages"][-1].content),
+        "resposta": resposta_texto,
         "passos": resultado["passos"],
+        "n8n": retorno_n8n,
     }

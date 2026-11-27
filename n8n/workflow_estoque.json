@@ -1,0 +1,181 @@
+{
+  "name": "SCTEC Mod3 - Notificacao Estoque Baixo",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "analise-concluida",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook Analise Concluida",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "sctec-analise-concluida"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-estoque-baixo",
+              "leftValue": "={{ $json.body.alerta }}",
+              "rightValue": "estoque_baixo",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "IF Estoque Baixo",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "notificacao_enviada",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "f2",
+              "name": "nivel_alerta",
+              "value": "CRITICO_ESTOQUE_BAIXO",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "mensagem_alerta",
+              "value": "=ALERTA DE REPOSICAO: Produto {{ $json.body.codigo }} ({{ $json.body.nome }}) com {{ $json.body.quantidade_atual }} unidades (minimo exigido: {{ $json.body.estoque_minimo }}).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Montar Notificacao Estoque Baixo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [740, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f4",
+              "name": "notificacao_enviada",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "f5",
+              "name": "nivel_alerta",
+              "value": "NORMAL",
+              "type": "string"
+            },
+            {
+              "id": "f6",
+              "name": "mensagem_alerta",
+              "value": "=Analise registrada sem alerta critico ({{ $json.body.alerta || 'sem_dados_produto' }}).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Registrar Consulta Sem Alerta",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [740, 420]
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1000, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Analise Concluida": {
+      "main": [
+        [
+          {
+            "node": "IF Estoque Baixo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Estoque Baixo": {
+      "main": [
+        [
+          {
+            "node": "Montar Notificacao Estoque Baixo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar Consulta Sem Alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Notificacao Estoque Baixo": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Consulta Sem Alerta": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
