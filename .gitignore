@@ -1,0 +1,14 @@
+# Segredos — nunca commitar
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv*/
+.pytest_cache/
+
+# Dados gerados localmente (o padrão dos repositórios do curso)
+dados/
+data/produtos.json
+
+api-estoque/

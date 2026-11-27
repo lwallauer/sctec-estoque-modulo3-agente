@@ -1,0 +1,31 @@
+services:
+  # Aplicação do agente (FastAPI). Porta 8001 para não conflitar com a
+  # API de estoque do professor (8000), que roda nativa na sua máquina.
+  agente:
+    build: .
+    ports:
+      - "8001:8001"
+    environment:
+      # Docker Desktop resolve host.docker.internal para o host Windows.
+      # (Em Linux puro seria necessário extra_hosts; aqui é inofensivo manter.)
+      API_ESTOQUE_URL: ${API_ESTOQUE_URL:-http://host.docker.internal:8000}
+      API_ESTOQUE_TIMEOUT_SEGUNDOS: ${API_ESTOQUE_TIMEOUT_SEGUNDOS:-5}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # Automação complementar (Fase 4). Volume persiste os workflows criados
+  # na interface (http://127.0.0.1:5678) entre reinícios do contêiner.
+  n8n:
+    image: n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    environment:
+      # Acesso local por http:// (sem TLS) — apenas ambiente de desenvolvimento.
+      - N8N_SECURE_COOKIE=false
+    restart: unless-stopped
+
+volumes:
+  n8n_data:
