@@ -1,0 +1,19 @@
+{
+  "cenario": "Cenário 2 — Consulta de produto inexistente",
+  "timestamp_utc": "2026-11-27T00:58:07.520849+00:00",
+  "endpoint_testado": "http://127.0.0.1:8001/consultar",
+  "entrada": {
+    "pergunta": "Verifique o estoque do produto PRD-999"
+  },
+  "resultado_esperado": "Consultar GET /produtos/PRD-999, receber HTTP 404 (produto_nao_encontrado), tratar a falha de forma controlada e informar o usuário sem inventar dados.",
+  "resultado_observado": {
+    "pergunta": "Verifique o estoque do produto PRD-999",
+    "resposta": "O produto `PRD-999` não foi encontrado na API de estoque (erro: `produto_nao_encontrado`). Portanto, não é possível verificar sua situação atual.",
+    "passos": 2,
+    "n8n": {
+      "notificacao_enviada": false,
+      "nivel_alerta": "NORMAL",
+      "mensagem_alerta": "Analise registrada sem alerta critico (sem_produto)."
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "cenario": "Cenário 1 — Análise de estoque de produto existente",
+  "timestamp_utc": "2026-11-27T00:58:04.420847+00:00",
+  "endpoint_testado": "http://127.0.0.1:8001/consultar",
+  "entrada": {
+    "pergunta": "Como está o estoque do PRD-001?"
+  },
+  "resultado_esperado": "Consultar GET /produtos/PRD-001 na API de estoque, identificar quantidade_atual (5) < estoque_minimo (10), classificar como 'estoque baixo' em 2 execuções do nó agente e acionar alerta no workflow n8n.",
+  "resultado_observado": {
+    "pergunta": "Como está o estoque do PRD-001?",
+    "resposta": "O produto **PRD-001** (Mouse sem fio, Categoria: Periféricos) possui atualmente **5 unidades** em estoque, sendo que o estoque mínimo estabelecido é de **10 unidades**.\n\n**Situação do estoque:** Estoque baixo (pois a quantidade atual é maior que 0, mas menor que o estoque mínimo).",
+    "passos": 2,
+    "n8n": {
+      "notificacao_enviada": true,
+      "nivel_alerta": "CRITICO_ESTOQUE_BAIXO",
+      "mensagem_alerta": "ALERTA DE REPOSICAO: Produto PRD-001 (Mouse sem fio) com 5 unidades (minimo exigido: 10)."
+    }
+  }
+}
