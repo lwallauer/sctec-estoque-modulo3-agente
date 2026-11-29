@@ -72,7 +72,7 @@ def notificar_n8n(payload: dict[str, Any]) -> dict[str, Any] | None:
     if not url:
         return None
 
-    token = os.environ.get("N8N_WEBHOOK_TOKEN", "sctec-mod3-token").strip()
+    token = os.environ.get("N8N_WEBHOOK_TOKEN", "").strip()
     headers = {"X-Aula-Token": token, "Content-Type": "application/json"}
 
     try:

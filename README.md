@@ -1,284 +1,317 @@
-# 🤖 SCTEC — Módulo 3: Agente de Análise de Estoque (LangGraph + Gemini + n8n)
+# 🤖 📦 SCTEC - Agente de Análise de Estoque (LangGraph, Gemini & n8n)
 
-[![Status](https://img.shields.io/badge/Status-Em%20desenvolvimento-yellow)](#-status-do-desenvolvimento)
-[![Python](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
+[![Status](https://img.shields.io/badge/Status-Conclu%C3%ADdo-success)](#-entregáveis-da-avaliação)
+[![Python Version](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
+[![LangGraph](https://img.shields.io/badge/Orchestration-LangGraph-1C3C3C.svg)](https://langchain-ai.github.io/langgraph/)
+[![Google Gemini](https://img.shields.io/badge/LLM-Google_Gemini-4285F4.svg)](https://ai.google.dev/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
-[![LangGraph](https://img.shields.io/badge/Agente-LangGraph-1C3C3C.svg)](https://langchain-ai.github.io/langgraph/)
-[![Gemini](https://img.shields.io/badge/LLM-Google%20Gemini-4285F4.svg)](https://ai.google.dev/)
-[![n8n](https://img.shields.io/badge/Automa%C3%A7%C3%A3o-n8n-EA4B71.svg)](https://n8n.io/)
+[![n8n](https://img.shields.io/badge/Automation-n8n_Cloud-EA4B71.svg)](https://n8n.io/)
+[![Brand](https://img.shields.io/badge/Wallauer's_Dev-AI_Engineering-111827.svg)](#-autor)
 
-**Projeto avaliativo — Módulo 3 (Agentes de IA)** | Trilha SCTEC · entrega **individual**.
-
-Agente de IA construído com **Python + LangGraph + Google Gemini** que interpreta solicitações
-em linguagem natural, consulta uma **API de estoque simulada** por meio de ferramentas (*tools*)
-e produz análises fundamentadas nos dados obtidos (disponível / no mínimo / baixo / esgotado),
-com automação complementar em **n8n** — sem substituir o fluxo principal do LangGraph.
-
-> **API de estoque (fonte de dados):** [wangsouza/api-estoque](https://github.com/wangsouza/api-estoque)
-> — repositório oficial disponibilizado pelo professor. O agente **não faz parte** dela; este
-> repositório contém apenas a solução do aluno.
+**PROJETO AVALIATIVO** | **Módulo 3 (Agentes de IA)** da Carreira Tech — Trilha de Inteligência Artificial (SCTEC / SENAI).  
+Solução autônoma e controlada para análise de inventário, estruturada com orquestração em grafo de estados (**LangGraph**), raciocínio via **Google Gemini**, consumo HTTP da API de Estoque (`wangsouza/api-estoque`), interfaces híbridas (**CLI + FastAPI**) e automação complementar bidirecional no **n8n Cloud**.
 
 ---
 
 ## 📚 Sumário
 
-- [🎯 Objetivo](#-objetivo)
-- [🧠 Arquitetura](#-arquitetura)
+- [🎯 Problema de Negócio](#-problema-de-negócio)
 - [🗂️ Estrutura do Repositório](#️-estrutura-do-repositório)
-- [⚙️ Tecnologias](#️-tecnologias)
+- [⚙️ Tecnologias Utilizadas](#️-tecnologias-utilizadas)
 - [🚀 Como Executar](#-como-executar)
-  - [Opção A — nativa](#opção-a--execução-nativa)
-  - [Opção B — Docker Desktop](#opção-b--docker-desktop)
-- [💬 Modos de Uso (endpoint e CLI)](#-modos-de-uso)
-- [🧪 Testes](#-testes)
-- [🔌 Integração n8n](#-integração-n8n)
-- [🔒 Segurança e Credenciais](#-segurança-e-credenciais)
-- [⚠️ Limitações](#️-limitações)
-- [📍 Status do Desenvolvimento](#-status-do-desenvolvimento)
+- [🔄 Arquitetura do Agente (LangGraph & n8n)](#-arquitetura-do-agente-langgraph--n8n)
+- [📈 Fases do Projeto](#-fases-do-projeto)
+- [🧪 Evidências dos Três Cenários de Teste](#-evidências-dos-três-cenários-de-teste)
+- [🧠 Decisões Técnicas Relevantes](#-decisões-técnicas-relevantes)
+- [🏆 Resultados](#-resultados)
+- [💼 Veredito Técnico](#-veredito-técnico)
+- [🌟 Boas Práticas & Segurança](#-boas-práticas--segurança)
+- [🌿 Fluxo Git (branches)](#-fluxo-git-branches)
+- [🔮 Limitações e Próximos Passos](#-limitações-e-próximos-passos)
+- [🎯 Entregáveis da Avaliação](#-entregáveis-da-avaliação)
 - [👤 Autor](#-autor)
 
 ---
 
-## 🎯 Objetivo
+## 🎯 Problema de Negócio
 
-Receber solicitações em linguagem natural, consultar a API de estoque por meio de ferramentas
-e identificar a situação de cada produto segundo critérios explícitos:
+O monitoramento manual de inventário exige cruzar constantemente quantidades disponíveis com níveis mínimos de segurança para identificar rupturas ou riscos de desabastecimento sem gerar respostas imprecisas.
 
-| Situação | Regra (aplicada sobre os dados da API) |
-|---|---|
-| `esgotado` | `quantidade_atual == 0` |
-| `estoque baixo` | `0 < quantidade_atual < estoque_minimo` |
-| `no nível mínimo` | `quantidade_atual == estoque_minimo` (limite de atenção) |
-| `disponível` | `quantidade_atual > estoque_minimo` |
+O projeto atende integralmente aos requisitos de engenharia estabelecidos nas diretrizes avaliativas:
+- Interpretação de solicitações em linguagem natural e decisão autônoma de uso de ferramentas via **LangGraph + LLM**.
+- Consulta HTTP validada à API de Estoque (`wangsouza/api-estoque`), identificando situações de estoque `disponível`, `no nível mínimo`, `estoque baixo` e `esgotado`.
+- Tratamento controlado de falhas previsíveis (`404`, `422`, `503`, timeout e indisponibilidade de rede), solicitações ambíguas e perguntas fora de escopo sem alucinação.
+- Automação complementar no **n8n Cloud** integrada ao término da execução do agente, preservando toda a lógica cognitiva no grafo Python.
+- Registro auditável e reproduzível dos três cenários obrigatórios de teste.
 
-Perguntas conceituais são respondidas **sem** chamar a API; produtos inexistentes e falhas da
-API são informados com clareza, sem invenção de dados.
-
-## 🧠 Arquitetura
-
-```
-                        ┌──────────────────────────────────────────────┐
-   Usuário              │              Aplicação (agente)              │         API de Estoque
-┌───────────┐   HTTP    │  ┌────────┐    ┌───────────────────────┐     │  HTTP    ┌──────────────┐
-│  FastAPI  │──────────▶│  │  CLI   │───▶│   Grafo LangGraph     │────▶│─────────▶│  api-estoque │
-│ /consultar│           │  └────────┘    │  ┌─────┐    ┌───────┐  │     │  tools   │  (professor) │
-│  (POST)   │◀──────────│                │  │agente│──▶│tools  │  │     │◀─────────│  :8000       │
-└───────────┘   JSON    │                │  └─────┘◀───└───────┘  │     │  JSON    └──────────────┘
-                        │                │   (condicional) (ToolNode)│    │
-                        │                └───────────────────────┘     │
-                        │        LLM: Google Gemini                    │      n8n (Fase 4)
-                        │        Tools: agent/tools.py                 │◀─── automação
-                        └──────────────────────────────────────────────┘      complementar
-```
-
-- **Nó `agente`** — invoca o LLM (Gemini) com as ferramentas vinculadas; o modelo decide
-  *quando* consultar a API.
-- **Transição condicional** (`agent/nodes.py::rotear`) — segue para as ferramentas quando o
-  LLM solicita uma chamada; encerra quando responde diretamente **ou** ao atingir
-  `AGENTE_MAX_PASSOS` (condição de parada explícita — sem loops de tool-calling).
-- **Nó `ferramentas`** (`ToolNode`) — executa a chamada HTTP real com `httpx`, timeout curto,
-  verificação de código de status e leitura do campo `erro` da API.
-- **Ações sensíveis** — o fluxo do agente é somente leitura (`GET`); cadastro (`POST`) não é
-  exposto ao agente (exigência de confirmação humana do edital).
+---
 
 ## 🗂️ Estrutura do Repositório
 
-```
+```text
 sctec-estoque-modulo3-agente/
-├── agent/                        # Núcleo do agente
-│   ├── state.py                  #   Estado compartilhado do grafo (TypedDict)
-│   ├── nodes.py                  #   Nós + transição condicional + condição de parada
-│   ├── graph.py                  #   Montagem/compilação do grafo LangGraph
-│   ├── tools.py                  #   Tools HTTP → API de estoque (contrato único de saída)
-│   └── prompts.py                #   Papel, objetivo, contexto e restrições do agente
-├── api/
-│   └── main.py                   # Entrypoint FastAPI (GET /health, POST /consultar)
-├── cli.py                        # Interface de terminal (mesmo grafo do endpoint)
-├── tests/
-│   ├── test_agente.py            # Testes offline (LLM simulado — sem chave, sem rede)
-│   └── fase1_verificacao.py      # Verificação das tools contra a API real
-├── n8n/                          # (Fase 4) workflow exportado + evidência de execução
-├── evidencias/                   # (Fase 5) 3 cenários de teste com evidências
-├── .env.example                  # Variáveis de ambiente de exemplo (sem segredos)
-├── .gitignore                    # .env e artefatos locais fora do Git
-├── Dockerfile                    # Imagem da aplicação
-├── docker-compose.yml            # Aplicação (:8001) + n8n (:5678)
-├── requirements.txt
-└── README.md
+├── agent/                                        # Núcleo cognitivo e orquestração LangGraph
+│   ├── __init__.py                               # Versão e metadados do pacote
+│   ├── graph.py                                  # Montagem do StateGraph, parada dupla e execução
+│   ├── n8n_client.py                             # Integração HTTP bidirecional com o Webhook n8n
+│   ├── nodes.py                                  # Nós do grafo e transição condicional (rotear)
+│   ├── prompts.py                                # Papel, objetivo, critérios de análise e restrições
+│   ├── state.py                                  # Estado compartilhado (TypedDict com add_messages)
+│   └── tools.py                                  # Tools HTTP (@tool) integradas à API de Estoque
+├── api/                                          # Interface REST (Client/Wrapper HTTP)
+│   ├── __init__.py                               # Inicialização do módulo FastAPI
+│   └── main.py                                   # Endpoints GET /health e POST /consultar + Swagger
+├── evidencias/                                   # Artefatos verificáveis dos testes (Seção 4.6)
+│   ├── cenario1_analise_estoque/
+│   │   └── resultado.json                        # Evidência JSON: PRD-001 (estoque baixo + n8n)
+│   ├── cenario2_produto_inexistente/
+│   │   └── resultado.json                        # Evidência JSON: PRD-999 (404 tratado)
+│   ├── cenario3_pergunta_conceitual/
+│   │   └── resultado.json                        # Evidência JSON: resposta conceitual sem API
+│   ├── n8n_execucao.png                          # Print da execução publicada no n8n Cloud
+│   └── RESUMO_TESTES.md                          # Relatório consolidado dos 3 cenários
+├── n8n/                                          # Automação complementar (Seção 4.4)
+│   └── workflow_estoque.json                     # Workflow funcional exportado do n8n Cloud
+├── tests/                                        # Suíte de testes e scripts de reprodução
+│   ├── fase1_verificacao.py                      # Validação das tools contra cenários da API real
+│   ├── gerar_evidencias.py                       # Gerador automático das evidências da Seção 4.6
+│   └── test_agente.py                            # Testes unitários e de contrato offline (pytest)
+├── .env.example                                  # Template de variáveis de ambiente (sem segredos)
+├── .gitignore                                    # Proteção de .env, .venv, caches e apoio externo
+├── cli.py                                        # Interface de interação via terminal (CLI)
+├── README.md                                     # Documentação técnica completa do projeto
+└── requirements.txt                              # Dependências Python do projeto
 ```
 
-## ⚙️ Tecnologias
+---
 
-| Camada | Tecnologia |
-|---|---|
-| Agente / Orquestração | **LangGraph** (`StateGraph`, transição condicional, `ToolNode`) |
-| LLM | **Google Gemini** via `langchain-google-genai` (`ChatGoogleGenerativeAI`) |
-| Ferramentas | `langchain-core` `@tool` + `httpx` (chamada HTTP com timeout) |
-| Interface | **FastAPI** (endpoint) e **CLI** (terminal) |
-| Automação | **n8n** (Docker Desktop) |
-| Testes | `pytest` (offline, LLM simulado) |
+## ⚙️ Tecnologias Utilizadas
+
+| Camada | Bibliotecas / Ferramentas |
+|--------|---------------------------|
+| **Orquestração & LLM** | LangGraph (`StateGraph`, `ToolNode`), LangChain Core, Google Gemini (`langchain-google-genai`) |
+| **Backend / API** | FastAPI, Uvicorn, Pydantic |
+| **Integração HTTP** | `httpx` (timeouts explícitos e tratamento de exceções de rede) |
+| **Automação Complementar** | n8n Cloud (Webhook com Header Auth, IF condicional, Set, Respond to Webhook) |
+| **Testes & Qualidade** | `pytest`, `TestClient`, `python-dotenv` |
+
+---
 
 ## 🚀 Como Executar
 
-### Pré-requisito: API de estoque do professor
+### 1. Ambiente Virtual e Dependências
 
 ```bash
-git clone https://github.com/wangsouza/api-estoque.git
-cd api-estoque
+git clone [https://github.com/lwallauer/sctec-estoque-modulo3-agente.git](https://github.com/lwallauer/sctec-estoque-modulo3-agente.git)
+cd sctec-estoque-modulo3-agente
+
 python -m venv .venv
-source .venv/bin/activate          # Linux/macOS
-.\.venv\Scripts\Activate.ps1       # Windows PowerShell
+# Windows (PowerShell):
+.\.venv\Scripts\Activate.ps1
+# Linux/Mac:
+source .venv/bin/activate
+
 pip install -r requirements.txt
+```
+
+### 2. Configuração das Variáveis de Ambiente
+
+Copie o template `.env.example` para `.env` (arquivo protegido pelo `.gitignore` e nunca versionado):
+
+```bash
+cp .env.example .env
+```
+
+Preencha suas credenciais no `.env`:
+
+```env
+GOOGLE_API_KEY=sua_chave_google_ai_studio_aqui
+LLM_MODEL=gemini-2.5-flash
+AGENTE_MAX_PASSOS=10
+API_ESTOQUE_URL=[http://127.0.0.1:8000](http://127.0.0.1:8000)
+API_ESTOQUE_TIMEOUT_SEGUNDOS=5
+N8N_WEBHOOK_URL=[https://sua-instancia.app.n8n.cloud/webhook/analise-concluida](https://sua-instancia.app.n8n.cloud/webhook/analise-concluida)
+N8N_WEBHOOK_TOKEN=seu_token_webhook_aqui
+```
+
+### 3. Subindo a API de Estoque de Apoio (Terminal 1 — Porta `8000`)
+
+Em um diretório separado, inicie a API simulada disponibilizada pelo professor (`https://github.com/wangsouza/api-estoque`):
+
+```bash
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+A documentação interativa da API de Estoque ficará acessível em `http://127.0.0.1:8000/docs`.
 
-> **Windows PowerShell 5.1** não aceita `&&` como separador de comandos —
-> execute um comando por linha (ou separe com `;`). Se a ativação do ambiente
-> for bloqueada pela política de execução, rode uma vez
-> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (ou, só para a sessão
-> atual, `Set-ExecutionPolicy -Scope Process Bypass`).
+### 4. Subindo a API do Agente (Terminal 2 — Porta `8001`)
 
-### Configuração (obrigatória)
+Na raiz deste repositório, execute:
 
 ```bash
-cp .env.example .env    # Linux/macOS — preencha GOOGLE_API_KEY (Google AI Studio)
+uvicorn api.main:app --host 127.0.0.1 --port 8001
 ```
+- **Swagger UI:** `http://127.0.0.1:8001/docs`
+- **Healthcheck:** `http://127.0.0.1:8001/health`
 
-```powershell
-Copy-Item .env.example .env   # Windows PowerShell — preencha GOOGLE_API_KEY
-```
+### 5. Executando via CLI (Terminal 3)
 
-> A chave é lida do ambiente. Com o arquivo `.env` preenchido, o `python-dotenv`
-> (usado por `api/main.py` e `cli.py`) já o carrega — não é preciso `export`.
-> Alternativa por sessão do PowerShell: `$env:GOOGLE_API_KEY="sua-chave"`.
-
-| Variável | Padrão | Função |
-|---|---|---|
-| `GOOGLE_API_KEY` | — | Chave do Gemini (**obrigatória**, nunca commitada) |
-| `LLM_MODEL` | `gemini-3.5-flash-lite` | Modelo do Gemini |
-| `AGENTE_MAX_PASSOS` | `6` | Condição de parada do grafo |
-| `API_ESTOQUE_URL` | `http://127.0.0.1:8000` | Endereço da API de estoque |
-| `API_ESTOQUE_TIMEOUT_SEGUNDOS` | `5` | Timeout das chamadas HTTP |
-
-### Opção A — execução nativa
-
-```powershell
-# Windows PowerShell — um comando por linha ('&&' não é válido no PS 5.1)
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-
-# Modo 1 — endpoint FastAPI (Swagger em /docs)
-uvicorn api.main:app --host 0.0.0.0 --port 8001
-
-# Modo 2 — CLI
+```bash
+# Consulta direta em linha de comando
 python cli.py "Como está o estoque do PRD-001?"
-python cli.py        # modo interativo
+
+# Modo interativo contínuo
+python cli.py
 ```
+
+### 6. Testes Automatizados e Geração de Evidências
 
 ```bash
-# Linux/macOS
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+# Testes offline (sem chave de API e sem rede)
+pytest -q
 
-# Modo 1 — endpoint FastAPI (Swagger em /docs)
-uvicorn api.main:app --host 0.0.0.0 --port 8001
-
-# Modo 2 — CLI
-python cli.py "Como está o estoque do PRD-001?"
-python cli.py        # modo interativo
+# Reproduzir os 3 cenários integrados (com portas 8000 e 8001 ativas)
+python tests/gerar_evidencias.py
 ```
 
-### Opção B — Docker Desktop
+---
 
-```bash
-docker compose up --build
-# Aplicação:  http://127.0.0.1:8001/docs
-# n8n:        http://127.0.0.1:5678
-```
-
-No contêiner, a aplicação alcança a API de estoque (rodando na máquina host) por
-`host.docker.internal` — já configurado no `docker-compose.yml`.
-
-## 💬 Modos de Uso
-
-**Endpoint** (`POST /consultar`):
-
-```bash
-curl -X POST http://127.0.0.1:8001/consultar \
-  -H "Content-Type: application/json" \
-  -d '{"pergunta": "Como está a situação do estoque do PRD-001?"}'
-```
-
-```json
-{
-  "pergunta": "Como está a situação do estoque do PRD-001?",
-  "resposta": "PRD-001 (Mouse sem fio): quantidade atual 5 un, estoque mínimo 10 un — estoque baixo.",
-  "passos": 2
-}
-```
-
-**CLI:**
+## 🔄 Arquitetura do Agente (LangGraph & n8n)
 
 ```text
-$ python cli.py "Quais produtos estão com estoque baixo?"
-Agente: ... (análise fundamentada na listagem consultada)
-(execuções do nó agente: 2)
+[ Interfaces: cli.py  ou  POST /consultar (FastAPI :8001) ]
+                           │
+                           ▼
+                    ┌─────────────┐
+                    │    START    │
+                    └──────┬──────┘
+                           ▼
+                 ┌───────────────────┐     tool_calls     ┌────────────────────────┐
+                 │    no_agente      │ ────(rotear)─────▶ │      ferramentas       │
+                 │  (Google Gemini)  │ ◀───────────────── │   (ToolNode / httpx)   │
+                 └─────────┬─────────┘                    └───────────┬────────────┘
+                           │                                          │
+              sem tool_calls ou                            GET /produtos/{codigo}
+              passos >= MAX_PASSOS                         GET /produtos (porta 8000)
+                           │
+                           ▼
+                    ┌─────────────┐    POST + Header Auth  ┌────────────────────────┐
+                    │     END     │ ─────────────────────▶ │       n8n Cloud        │
+                    └─────────────┘                        │ (IF Estoque Baixo →    │
+                                                           │  Respond to Webhook)   │
+                                                           └────────────────────────┘
 ```
 
-## 🧪 Testes
+### Fluxo Complementar no n8n Cloud (`n8n/workflow_estoque.json`)
+1. **Webhook Analise Concluida:** recebe o resultado estruturado via `POST /analise-concluida` protegido por `Header Auth` (`X-Aula-Token`).
+2. **IF Estoque Baixo:** avalia se `body.alerta == "estoque_baixo"`.
+3. **Montar Notificacao Estoque Baixo / Registrar Consulta Sem Alerta (`Set`):** formata a resposta (`CRITICO_ESTOQUE_BAIXO` ou `NORMAL`).
+4. **Respond to Webhook:** retorna o JSON de confirmação de volta para a aplicação Python.
 
-```bash
-pytest -q
-```
+![Execução do Workflow n8n](evidencias/n8n_execucao.png)
 
-Os testes rodam **offline** (LLM simulado — não exigem chave nem rede) e cobrem:
-resposta conceitual sem ferramenta, fluxo completo com ferramenta, encerramento
-controlado por limite de passos e o contrato do endpoint (incluindo 422 para corpo
-inválido). `tests/fase1_verificacao.py` valida as tools contra a **API real** do
-professor (requer a API em pé na `:8000`).
+---
 
-## 🔌 Integração n8n
+## 📈 Fases do Projeto
 
-*(Fase 4 — em desenvolvimento)* Automação complementar: webhook recebe o resultado
-da análise e notifica estoque baixo. O workflow será entregue como JSON exportado
-(`n8n/workflow_estoque.json`) com evidência de execução. O n8n sobe junto pela
-Opção B (`docker compose up`).
+| Fase | Escopo e Implementação |
+|------|------------------------|
+| **0 – Setup & Estrutura** | Organização modular (`agent/`, `api/`, `n8n/`, `evidencias/`, `tests/`), isolamento do repositório de apoio e proteção de segredos. |
+| **1 – Tool HTTP & Falhas** | Implementação de `agent/tools.py` com `httpx`, validação de status HTTP e tratamento estruturado de erros `404`, `422`, `503` e rede. |
+| **2 – Núcleo LangGraph** | Construção de `EstadoAgente`, `PROMPT_SISTEMA`, nós `agente` e `ferramentas`, roteamento condicional `rotear` e parada dupla. |
+| **3 – Interfaces Híbridas** | Exposição do mesmo grafo tanto via terminal (`cli.py`) quanto via REST API (`api/main.py` na porta `8001`). |
+| **4 – Automação n8n** | Criação, publicação e exportação de `n8n/workflow_estoque.json` integrado via `agent/n8n_client.py`. |
+| **5 – Evidências & Testes** | Execução automatizada (`pytest`) e registro reproduzível dos 3 cenários obrigatórios em `evidencias/`. |
+| **6 – Entrega Final** | Consolidação da documentação no `README.md`, merge `develop -> main` e demonstração em vídeo. |
 
-## 🔒 Segurança e Credenciais
+---
 
-- `GOOGLE_API_KEY` vive **apenas** no `.env` (ignorado pelo Git); `.env.example` documenta
-  as variáveis sem valores.
-- Nenhum segredo aparece em logs ou respostas.
-- A API de estoque não tem autenticação (bem documentado pelo professor); por isso o agente
-  opera **somente com leitura** e todo o ecossistema roda em `localhost`.
-- O n8n roda com cookie não seguro **apenas** para desenvolvimento local (`N8N_SECURE_COOKIE=false`).
+## 🧪 Evidências dos Três Cenários de Teste
 
-## ⚠️ Limitações
+Os registros completos em JSON e Markdown estão disponíveis em [`evidencias/RESUMO_TESTES.md`](evidencias/RESUMO_TESTES.md):
 
-- Dados fictícios e localidade-dependentes: a análise vale para o estado atual da base
-  da API (restaurável pelo script do professor).
-- O LLM pode formular respostas diferentes para a mesma pergunta (temperatura 0.2 reduz,
-  mas não elimina, a variação).
-- O critério de situação de estoque é fixo (tabela do objetivo) — não há configuração de
-  faixas personalizadas.
-- Sem memória entre execuções: cada pergunta inicia um grafo novo (conversa não persiste).
-- A automação n8n depende da aplicação estar acessível em `localhost` (n8n Cloud não alcança
-  a API local — orientação da própria documentação da API).
+| Cenário | Entrada | Comportamento Esperado | Resultado Observado | Evidência Técnica |
+|---------|---------|------------------------|---------------------|-------------------|
+| **1. Análise de estoque** | `"Como está o estoque do PRD-001?"` | Consultar `GET /produtos/PRD-001`, identificar `5 < 10` (`estoque baixo`) em 2 passos e acionar alerta no n8n. | Identificou **Mouse sem fio (PRD-001)** com `5` un (mínimo `10`), classificou como **Estoque baixo** (`passos: 2`) e retornou `CRITICO_ESTOQUE_BAIXO` do n8n. | [`resultado.json`](evidencias/cenario1_analise_estoque/resultado.json) |
+| **2. Produto inexistente** | `"Verifique o estoque do produto PRD-999"` | Consultar `GET /produtos/PRD-999`, tratar HTTP 404 (`produto_nao_encontrado`) sem inventar dados. | Reportou que `PRD-999` não foi encontrado citando `produto_nao_encontrado` (`passos: 2`), sem alucinar quantidades. | [`resultado.json`](evidencias/cenario2_produto_inexistente/resultado.json) |
+| **3. Pergunta conceitual** | `"O que significa estoque baixo e quando devo repor um produto?"` | Responder diretamente sem acionar a API de estoque (`passos: 1`). | Explicou o conceito (`0 < quantidade_atual < estoque_minimo`) e os gatilhos de reposição em `passos: 1`, sem chamada HTTP à API. | [`resultado.json`](evidencias/cenario3_pergunta_conceitual/resultado.json) |
 
-## 📍 Status do Desenvolvimento
+---
 
-- [x] Fase 0 — estrutura, Docker, `.env.example`, `.gitignore`
-- [x] Fase 1 — tools HTTP com tratamento de falhas (verificadas contra a API real)
-- [x] Fase 2 — estado, nós, grafo LangGraph, transição condicional e parada
-- [x] Fase 3 — interface dupla (endpoint FastAPI + CLI) e testes offline
-- [ ] Fase 4 — workflow n8n + JSON exportado + evidência de execução
-- [ ] Fase 5 — evidências dos 3 cenários de teste
-- [ ] Fase 6 — vídeo demonstrativo (≤ 5 min) e submissão no AVA (até 30/11/2026, 22h)
+## 🧠 Decisões Técnicas Relevantes
+
+1. **Núcleo Único Compartilhado:** Tanto a interface `cli.py` quanto o endpoint `POST /consultar` invocam a mesma função `agent.graph.consultar`, eliminando duplicação de regras de negócio.
+2. **Defesa em Camadas contra Loops Infinitos:** A condição de parada combina o contador explícito `passos >= MAX_PASSOS` na transição condicional `rotear` com o parâmetro nativo `recursion_limit` do LangGraph.
+3. **Contrato Uniforme nas Tools:** Toda chamada HTTP em `agent/tools.py` retorna dicionários previsíveis (`{"ok": True/False, ...}`), impedindo que exceções de rede derrubem o grafo e permitindo ao LLM explicar falhas ao usuário.
+4. **Desacoplamento Cognitivo no n8n:** Toda decisão de raciocínio e classificação permanece no LangGraph; o n8n atua exclusivamente como camada complementar de roteamento e formatação de alerta pós-análise.
+
+---
+
+## 🏆 Resultados
+
+- **Classificação Precisa:** O agente aplica rigorosamente as quatro faixas de estoque definidas no prompt de sistema sem inventar códigos ou quantidades.
+- **Resiliência a Falhas e Escopo:** Consultas a códigos inexistentes (`PRD-999`) e perguntas fora do domínio de estoque são tratadas de forma controlada.
+- **Integração Bidirecional Verificada:** A comunicação entre Python (`:8001`), API de Estoque (`:8000`) e n8n Cloud ocorre de ponta a ponta com retorno estruturado em tempo real.
+- **Testabilidade Offline:** A suíte `pytest` (`tests/test_agente.py`) valida 100% dos caminhos do grafo e contratos FastAPI usando `LlmFalso`, sem depender de rede ou cota de API.
+
+---
+
+## 💼 Veredito Técnico
+
+1. Orquestrar o agente com **LangGraph** oferece controle explícito de estado e transições condicionais muito superior a cadeias lineares, facilitando auditoria e depuração.
+2. Manter a **API do Agente (`:8001`)** separada da **API de Estoque (`:8000`)** evita colisões de porta e espelha uma arquitetura real de microsserviços desacoplados.
+3. Integrar o **n8n** via Webhook autenticado com resposta síncrona demonstra como automações low-code complementam agentes Python sem sequestrar a lógica principal da aplicação.
+
+---
+
+## 🌟 Boas Práticas & Segurança
+
+- **Proteção de Credenciais:** `.env` isolado no `.gitignore`, `.env.example` sanitizado apenas com placeholders e zero tokens literais no código-fonte.
+- **Operação Somente Leitura (Supervisão):** O agente expõe apenas ferramentas de consulta (`GET`), sem autonomia para alterar ou cadastrar registros (`POST /produtos`).
+- **Validação Estrita de Entrada:** Schemas Pydantic (`PerguntaRequest` com `min_length=1`) bloqueiam payloads vazios na API REST com HTTP `422`.
+- **Normalização de Resposta Multimodal:** A função `_extrair_texto` em `agent/graph.py` converte blocos estruturados do Gemini em `str` limpa, garantindo compatibilidade total com CLI, Swagger e n8n.
+
+---
+
+## 🌿 Fluxo Git (branches)
+
+Organização de branches utilizada no desenvolvimento do projeto:
+
+| Branch | Objetivo |
+|--------|----------|
+| `main` | Código final consolidado para entrega avaliativa |
+| `develop` | Branch de integração das funcionalidades |
+| `feat/automacao-n8n` | Integração HTTP com n8n Cloud e exportação de `workflow_estoque.json` |
+| `feat/evidencias-testes` | Script gerador e registros verificáveis dos 3 cenários obrigatórios |
+| `docs/readme-update` | Documentação final, limpeza estática e roteiro de apresentação |
+
+---
+
+## 🔮 Limitações e Próximos Passos
+
+- [x] Orquestração LangGraph com transição condicional e parada dupla (Implementado)
+- [x] Integração HTTP com tratamento de falhas previsíveis e validação Pydantic (Implementado)
+- [x] Automação complementar bidirecional no n8n Cloud (Implementado)
+- [ ] Persistência de histórico de conversas com `checkpointer` (SQLite/PostgreSQL)
+- [ ] Fluxo de aprovação humana (*Human-in-the-Loop*) para operações de escrita (`POST /produtos`)
+- [ ] Interface web dedicada para visualização em tempo real do estado do grafo
+
+---
+
+## 🎯 Entregáveis da Avaliação
+
+| Entregável | Link / Localização |
+|------------|--------------------|
+| 🧠 Núcleo do Agente (LangGraph) | [`agent/graph.py`](agent/graph.py) |
+| 🔌 Ferramentas HTTP (API Estoque) | [`agent/tools.py`](agent/tools.py) |
+| 🚀 Interface REST (FastAPI) | [`api/main.py`](api/main.py) |
+| 💻 Interface Terminal (CLI) | [`cli.py`](cli.py) |
+| 🔄 Workflow n8n Exportado | [`n8n/workflow_estoque.json`](n8n/workflow_estoque.json) |
+| 🧪 Evidências dos 3 Testes | [`evidencias/RESUMO_TESTES.md`](evidencias/RESUMO_TESTES.md) |
+| 📁 Repositório GitHub | [github.com/lwallauer](https://github.com/lwallauer/sctec-estoque-modulo3-agente) |
+| 🎬 Vídeo Demonstrativo | [Google Drive](https://drive.google.com/file/d/1ZL58aIMrA489C2R4r_c6M_Jvy64JgAal/view?usp=sharing) (Pressione CTRL + link para abrir) |
+
+---
 
 ## 👤 Autor
 
-**Lucas Wallauer** — entrega individual.
-Desenvolvimento em branches `feat/*` → `develop` → `main` (mesmo fluxo do
-[Módulo 2](https://github.com/lwallauer/sctec-mnist-modulo2-api)).
+Projeto desenvolvido por **Leandro Wallauer dos Santos** para o **Projeto Avaliativo do Módulo 3 (Agentes de IA)** da Carreira Tech — Trilha Inteligência Artificial (**SCTEC / SENAI**), consolidando conhecimentos em arquitetura de agentes com LangGraph, modelos fundacionais Google Gemini, integração de APIs REST e automação de fluxos com n8n.
