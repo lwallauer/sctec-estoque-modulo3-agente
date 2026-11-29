@@ -28,6 +28,7 @@ class RespostaAgente(BaseModel):
     pergunta: str
     resposta: str
     passos: int = Field(description="Execuções do nó 'agente' (encerramento controlado).")
+    n8n: dict | None = Field(default=None, description="Retorno da automação complementar n8n.")
 
 
 @app.get("/health")

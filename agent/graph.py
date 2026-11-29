@@ -26,6 +26,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 
 from agent import prompts, tools
+from agent.n8n_client import extrair_payload_analise, notificar_n8n
 from agent.nodes import MAX_PASSOS, no_agente, rotear
 from agent.state import EstadoAgente
 
@@ -71,25 +72,6 @@ def montar_grafo(llm=None) -> CompiledStateGraph:
     return grafo.compile()
 
 
-def consultar(pergunta: str, llm=None) -> dict:
-    """Executa o grafo para uma pergunta e devolve o estado final.
-
-    `recursion_limit` do LangGraph como segunda barreira de segurança —
-    redundante de propósito com MAX_PASSOS (defesa em camadas).
-    """
-    grafo = montar_grafo(llm)
-    resultado = grafo.invoke(
-        {
-            "messages": [SystemMessage(content=prompts.PROMPT_SISTEMA), ("human", pergunta)],
-            "passos": 0,
-        },
-        config={"recursion_limit": MAX_PASSOS * 2 + 2},
-    )
-    return {
-        "pergunta": pergunta,
-        "resposta": resultado["messages"][-1].content,
-        "passos": resultado["passos"],
-    }
 def _extrair_texto(conteudo) -> str:
     """Converte o content da AIMessage (str ou lista de blocos Gemini) em texto limpo."""
     if isinstance(conteudo, str):
@@ -107,7 +89,7 @@ def _extrair_texto(conteudo) -> str:
 def consultar(pergunta: str, llm=None) -> dict:
     """Executa o grafo para uma pergunta e devolve o estado final.
 
-    `recursion_limit` do LangGraph como segunda barreira de segurança —
+    `recursion_limit` do LangGraph atua como segunda barreira de segurança —
     redundante de propósito com MAX_PASSOS (defesa em camadas).
     """
     grafo = montar_grafo(llm)
@@ -118,8 +100,13 @@ def consultar(pergunta: str, llm=None) -> dict:
         },
         config={"recursion_limit": MAX_PASSOS * 2 + 2},
     )
+    resposta_texto = _extrair_texto(resultado["messages"][-1].content)
+    payload_n8n = extrair_payload_analise(pergunta, resposta_texto, resultado["messages"])
+    retorno_n8n = notificar_n8n(payload_n8n) if llm is None else None
+
     return {
         "pergunta": pergunta,
-        "resposta": _extrair_texto(resultado["messages"][-1].content),
+        "resposta": resposta_texto,
         "passos": resultado["passos"],
+        "n8n": retorno_n8n,
     }

@@ -11,4 +11,7 @@ __pycache__/
 dados/
 data/produtos.json
 
+# Editor
+.vscode/
+
 api-estoque/

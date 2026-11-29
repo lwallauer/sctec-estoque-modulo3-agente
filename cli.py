@@ -15,8 +15,6 @@ from dotenv import load_dotenv
 def main() -> None:
     load_dotenv()
 
-    from agent.graph import consultar
-
     if len(sys.argv) > 1:
         perguntas = [" ".join(sys.argv[1:])]
     else:
